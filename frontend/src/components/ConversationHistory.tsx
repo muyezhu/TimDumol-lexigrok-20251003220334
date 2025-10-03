@@ -3,23 +3,25 @@ import MessageBubble from './MessageBubble'; // Import Message interface from Me
 import type { Message } from './MessageBubble';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
+import type { SelectionRange, WordSelectionPayload } from '@/lib/wordSelection';
 
 interface ConversationHistoryProps {
   messages: Message[];
-  onTextSelection: (text: string) => void;
+  onWordSelection: (payload: WordSelectionPayload) => void;
+  selectedRange?: SelectionRange | null;
   showUserSpokenTextSetting?: boolean; // Global setting from PracticeView
   className?: string;
 }
 
 const ConversationHistory: React.FC<ConversationHistoryProps> = ({
   messages,
-  onTextSelection,
+  onWordSelection,
+  selectedRange,
   // showUserSpokenTextSetting,
   className,
 }) => {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
-
 
   // Auto-scroll to bottom when new messages are added
   useEffect(() => {
@@ -42,7 +44,8 @@ const ConversationHistory: React.FC<ConversationHistoryProps> = ({
               <MessageBubble
                 key={msg.id}
                 message={msg}
-                onTextSelection={onTextSelection}
+                onWordClick={onWordSelection}
+                selectedRange={selectedRange}
               // Assuming originalUserSpokenText is part of the Message object if applicable
               // showUserSpokenText={msg.sender === 'user' ? showUserSpokenTextSetting : undefined}
               // originalUserSpokenText={msg.sender === 'user' ? msg.originalSpokenText : undefined}

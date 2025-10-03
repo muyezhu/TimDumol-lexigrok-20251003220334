@@ -5,7 +5,6 @@ import {
   SheetHeader,
   SheetTitle,
   SheetDescription,
-  SheetClose,
 } from "@/components/ui/sheet";
 import { Button } from './ui/button';
 import { Volume2, X } from 'lucide-react';
@@ -43,7 +42,7 @@ const TranslationSidebar: React.FC<TranslationSidebarProps> = ({
   };
 
   return (
-    <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
+    <Sheet open={isOpen} modal={false}>
       <SheetContent className="w-[400px] sm:w-[540px]">
         <SheetHeader>
           <SheetTitle className="text-2xl">"{selectedText}"</SheetTitle>
@@ -76,11 +75,14 @@ const TranslationSidebar: React.FC<TranslationSidebarProps> = ({
             </div>
           )}
         </div>
-        <SheetClose asChild>
-          <Button type="button" variant="outline" onClick={onClose} className="absolute top-4 right-4">
-            <X className="h-4 w-4" />
-          </Button>
-        </SheetClose>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onClose}
+          className="absolute top-4 right-4"
+        >
+          <X className="h-4 w-4" />
+        </Button>
       </SheetContent>
     </Sheet>
   );

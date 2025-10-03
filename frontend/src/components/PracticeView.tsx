@@ -11,6 +11,8 @@ import {
   ResizablePanel,
   ResizableHandle,
 } from "@/components/ui/resizable"
+import type { SelectionRange, WordSelectionPayload } from '@/lib/wordSelection';
+import { updateSelectionRange } from '@/lib/wordSelection';
 
 
 interface PracticeViewProps {
@@ -36,10 +38,12 @@ const PracticeView: React.FC<PracticeViewProps> = ({
     explanation?: string;
     exampleSentence?: string;
     exampleTranslation?: string;
+    selectionRange?: SelectionRange | null;
   }>({
     isOpen: false,
     selectedText: '',
     translation: '',
+    selectionRange: null,
   });
 
   useEffect(() => {
@@ -100,25 +104,35 @@ const PracticeView: React.FC<PracticeViewProps> = ({
     handleSendMessage(suggestion);
   };
 
-  const handleTextSelection = (text: string) => {
-    if (text.trim() === '') {
-      return;
-    }
-    setTranslationSidebar({
-      isOpen: true,
-      selectedText: text,
-      translation: `Translation of "${text}"`, // Placeholder
-      explanation: "This is a placeholder explanation for the selected text.",
-      exampleSentence: "This is a placeholder example sentence.",
-      exampleTranslation: "This is a placeholder example sentence translation.",
+  const handleWordSelection = (payload: WordSelectionPayload) => {
+    setTranslationSidebar((previous) => {
+      const nextRange = updateSelectionRange(previous.selectionRange, payload);
+      const selectedWords = payload.words.slice(nextRange.startIndex, nextRange.endIndex + 1);
+      const selectedText = selectedWords.join(' ');
+
+      return {
+        isOpen: true,
+        selectedText,
+        translation: `Translation of "${selectedText}"`, // Placeholder
+        explanation: `This is a placeholder explanation for "${selectedText}".`,
+        exampleSentence: `This is a placeholder example sentence with "${selectedText}".`,
+        exampleTranslation: "This is a placeholder example sentence translation.",
+        selectionRange: nextRange,
+      };
     });
   };
 
   const handleCloseTranslationSidebar = () => {
-    setTranslationSidebar({ ...translationSidebar, isOpen: false });
+    setTranslationSidebar({
+      ...translationSidebar,
+      isOpen: false,
+      selectionRange: null,
+    });
   };
 
   const isImagePractice = currentTopicId === 'image-practice' && imageUrl;
+
+  const { selectionRange, ...translationSidebarProps } = translationSidebar;
 
   const ChatInterface = () => (
     <div className="flex flex-col h-full">
@@ -142,7 +156,8 @@ const PracticeView: React.FC<PracticeViewProps> = ({
       />
       <ConversationHistory
         messages={messages}
-        onTextSelection={handleTextSelection}
+        onWordSelection={handleWordSelection}
+        selectedRange={selectionRange}
         showUserSpokenTextSetting={showSpokenText}
         className="flex-grow"
       />
@@ -176,7 +191,7 @@ const PracticeView: React.FC<PracticeViewProps> = ({
         </div>
       )}
       <TranslationSidebar
-        {...translationSidebar}
+        {...translationSidebarProps}
         onClose={handleCloseTranslationSidebar}
       />
     </>
