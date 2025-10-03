@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import MessageBubble from './MessageBubble'; // Import Message interface from MessageBubble
 import type { Message } from './MessageBubble';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -19,6 +19,7 @@ const ConversationHistory: React.FC<ConversationHistoryProps> = ({
 }) => {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
+  const [selectedPhrase, setSelectedPhrase] = useState<string>('');
 
 
   // Auto-scroll to bottom when new messages are added
@@ -27,6 +28,11 @@ const ConversationHistory: React.FC<ConversationHistoryProps> = ({
       viewportRef.current.scrollTop = viewportRef.current.scrollHeight;
     }
   }, [messages]);
+
+  const handleTextSelection = (text: string) => {
+    setSelectedPhrase(text);
+    onTextSelection(text);
+  };
 
   return (
     <ScrollArea
@@ -42,7 +48,8 @@ const ConversationHistory: React.FC<ConversationHistoryProps> = ({
               <MessageBubble
                 key={msg.id}
                 message={msg}
-                onTextSelection={onTextSelection}
+                onTextSelection={handleTextSelection}
+                selectedPhrase={selectedPhrase}
               // Assuming originalUserSpokenText is part of the Message object if applicable
               // showUserSpokenText={msg.sender === 'user' ? showUserSpokenTextSetting : undefined}
               // originalUserSpokenText={msg.sender === 'user' ? msg.originalSpokenText : undefined}

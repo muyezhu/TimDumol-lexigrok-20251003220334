@@ -102,6 +102,11 @@ const PracticeView: React.FC<PracticeViewProps> = ({
 
   const handleTextSelection = (text: string) => {
     if (text.trim() === '') {
+      // If empty text, keep sidebar open but clear selection
+      if (translationSidebar.isOpen) {
+        return;
+      }
+      setTranslationSidebar({ ...translationSidebar, selectedText: '' });
       return;
     }
     setTranslationSidebar({
