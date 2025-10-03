@@ -6,32 +6,26 @@ export interface Message { // Exporting Message to be used elsewhere
   text: string;
   sender: 'user' | 'bot';
   timestamp?: string; // Optional timestamp
-  // For contextual translation, we might need to pass the full message context
-  // or handle word segmentation and click events more robustly.
-  // For now, onWordClick will receive the clicked word and the full text of this bubble.
 }
 
 interface MessageBubbleProps {
   message: Message;
-  onTextSelection: (text: string) => void;
+  selectedWordIndices: Set<number>;
+  onWordClick: (messageId: string, wordIndex: number) => void;
   showUserSpokenText?: boolean; // To show user's original spoken text if applicable
   originalUserSpokenText?: string; // The text if user spoke
 }
 
 const MessageBubble: React.FC<MessageBubbleProps> = ({
   message,
-  onTextSelection,
+  selectedWordIndices,
+  onWordClick,
   showUserSpokenText,
   originalUserSpokenText,
 }) => {
-  const { text, sender } = message;
+  const { text, sender, id } = message;
 
-  const handleMouseUp = () => {
-    const selectedText = window.getSelection()?.toString().trim() ?? '';
-    if (selectedText) {
-      onTextSelection(selectedText);
-    }
-  };
+  const words = text.split(' ');
 
   return (
     <div
@@ -39,9 +33,23 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
         "max-w-[70%] p-3 rounded-lg shadow-sm mb-3 break-words",
         sender === 'user' ? "bg-blue-500 text-white self-end ml-auto" : "bg-gray-200 text-gray-800 self-start mr-auto"
       )}
-      onMouseUp={handleMouseUp}
     >
-      <div className="text-sm">{text}</div>
+      <div className="text-sm leading-6">
+        {words.map((word, index) => (
+          <React.Fragment key={index}>
+            <span
+              onClick={() => onWordClick(id, index)}
+              className={cn("cursor-pointer transition-colors duration-200 py-0.5", {
+                "bg-gray-400/50 rounded": selectedWordIndices.has(index) && sender === 'bot',
+                "bg-blue-700/70 rounded": selectedWordIndices.has(index) && sender === 'user',
+              })}
+            >
+              {word}
+            </span>
+            {index < words.length - 1 && ' '}
+          </React.Fragment>
+        ))}
+      </div>
       {sender === 'user' && showUserSpokenText && originalUserSpokenText && (
         <div className="text-xs text-blue-200 mt-1 italic">
           (You said: {originalUserSpokenText})

@@ -43,8 +43,8 @@ const TranslationSidebar: React.FC<TranslationSidebarProps> = ({
   };
 
   return (
-    <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="w-[400px] sm:w-[540px]">
+    <Sheet open={isOpen}>
+      <SheetContent className="w-[400px] sm:w-[540px]" onInteractOutside={(e) => e.preventDefault()}>
         <SheetHeader>
           <SheetTitle className="text-2xl">"{selectedText}"</SheetTitle>
           <SheetDescription>

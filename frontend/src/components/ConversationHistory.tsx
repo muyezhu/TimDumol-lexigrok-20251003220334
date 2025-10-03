@@ -6,15 +6,18 @@ import { cn } from '@/lib/utils';
 
 interface ConversationHistoryProps {
   messages: Message[];
-  onTextSelection: (text: string) => void;
+  selectedMessageId: string | null;
+  selectedWordIndices: Set<number>;
+  onWordClick: (messageId: string, wordIndex: number) => void;
   showUserSpokenTextSetting?: boolean; // Global setting from PracticeView
   className?: string;
 }
 
 const ConversationHistory: React.FC<ConversationHistoryProps> = ({
   messages,
-  onTextSelection,
-  // showUserSpokenTextSetting,
+  selectedMessageId,
+  selectedWordIndices,
+  onWordClick,
   className,
 }) => {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -42,10 +45,8 @@ const ConversationHistory: React.FC<ConversationHistoryProps> = ({
               <MessageBubble
                 key={msg.id}
                 message={msg}
-                onTextSelection={onTextSelection}
-              // Assuming originalUserSpokenText is part of the Message object if applicable
-              // showUserSpokenText={msg.sender === 'user' ? showUserSpokenTextSetting : undefined}
-              // originalUserSpokenText={msg.sender === 'user' ? msg.originalSpokenText : undefined}
+                selectedWordIndices={selectedMessageId === msg.id ? selectedWordIndices : new Set()}
+                onWordClick={onWordClick}
               />
             ))
           )}
