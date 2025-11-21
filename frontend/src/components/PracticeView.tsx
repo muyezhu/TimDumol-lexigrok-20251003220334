@@ -12,6 +12,10 @@ import {
   ResizableHandle,
 } from "@/components/ui/resizable"
 
+interface WordSelection {
+  messageId: string | null;
+  wordIndices: Set<number>;
+}
 
 interface PracticeViewProps {
   currentTopicId?: string;
@@ -28,6 +32,11 @@ const PracticeView: React.FC<PracticeViewProps> = ({
   const [isRecording, setIsRecording] = useState(false);
   const [showSpokenText, setShowSpokenText] = useState(true);
   const [currentSuggestion, setCurrentSuggestion] = useState<string | null>(null);
+
+  const [selection, setSelection] = useState<WordSelection>({
+    messageId: null,
+    wordIndices: new Set(),
+  });
 
   const [translationSidebar, setTranslationSidebar] = useState<{
     isOpen: boolean;
@@ -100,22 +109,63 @@ const PracticeView: React.FC<PracticeViewProps> = ({
     handleSendMessage(suggestion);
   };
 
-  const handleTextSelection = (text: string) => {
-    if (text.trim() === '') {
-      return;
-    }
-    setTranslationSidebar({
-      isOpen: true,
-      selectedText: text,
-      translation: `Translation of "${text}"`, // Placeholder
-      explanation: "This is a placeholder explanation for the selected text.",
-      exampleSentence: "This is a placeholder example sentence.",
-      exampleTranslation: "This is a placeholder example sentence translation.",
+  const handleWordClick = (messageId: string, wordIndex: number) => {
+    setSelection(prevSelection => {
+      const { messageId: currentMessageId, wordIndices } = prevSelection;
+      const targetMessage = messages.find(m => m.id === messageId);
+      if (!targetMessage) return prevSelection;
+  
+      // Case 1: Clicking a word in a different message resets selection
+      if (currentMessageId !== messageId) {
+        return { messageId, wordIndices: new Set([wordIndex]) };
+      }
+  
+      const newWordIndices = new Set(wordIndices);
+  
+      // Case 2: Clicking an already selected word clears the selection
+      if (newWordIndices.has(wordIndex)) {
+        return { messageId: null, wordIndices: new Set() };
+      }
+  
+      // Case 3: Extending selection to an adjacent word
+      if (newWordIndices.size > 0) {
+        const min = Math.min(...newWordIndices);
+        const max = Math.max(...newWordIndices);
+        if (wordIndex === min - 1 || wordIndex === max + 1) {
+          newWordIndices.add(wordIndex);
+          return { messageId, wordIndices: newWordIndices };
+        }
+      }
+  
+      // Case 4: Non-adjacent word or first word in a message, start new selection
+      return { messageId, wordIndices: new Set([wordIndex]) };
     });
   };
 
+  useEffect(() => {
+    if (selection.messageId && selection.wordIndices.size > 0) {
+      const message = messages.find(m => m.id === selection.messageId);
+      if (message) {
+        const words = message.text.split(' ');
+        const selectedWords = Array.from(selection.wordIndices).sort((a, b) => a - b).map(index => words[index]);
+        const selectedText = selectedWords.join(' ');
+        setTranslationSidebar({
+          isOpen: true,
+          selectedText: selectedText,
+          translation: `Translation of "${selectedText}"`, // Placeholder
+          explanation: "This is a placeholder explanation for the selected text.",
+          exampleSentence: "This is a placeholder example sentence.",
+          exampleTranslation: "This is a placeholder example sentence translation.",
+        });
+      }
+    } else {
+      setTranslationSidebar(prev => ({ ...prev, isOpen: false }));
+    }
+  }, [selection, messages]);
+
   const handleCloseTranslationSidebar = () => {
     setTranslationSidebar({ ...translationSidebar, isOpen: false });
+    setSelection({ messageId: null, wordIndices: new Set() });
   };
 
   const isImagePractice = currentTopicId === 'image-practice' && imageUrl;
@@ -142,7 +192,9 @@ const PracticeView: React.FC<PracticeViewProps> = ({
       />
       <ConversationHistory
         messages={messages}
-        onTextSelection={handleTextSelection}
+        selectedMessageId={selection.messageId}
+        selectedWordIndices={selection.wordIndices}
+        onWordClick={handleWordClick}
         showUserSpokenTextSetting={showSpokenText}
         className="flex-grow"
       />
